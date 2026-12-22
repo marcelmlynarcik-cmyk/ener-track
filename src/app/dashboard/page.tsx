@@ -1,3 +1,5 @@
+import { Reserve } from "@/components/reserve";
+import { AddPelletConsumptionForm } from "@/app/pellets/_components/add-pellet-consumption-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import Link from "next/link";
@@ -21,21 +23,19 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const meters = await getElectricityMeters();
-  const defaultMeter = meters && meters.length > 0 ? meters[0] : null;
-
-  const lastReading = defaultMeter ? await getLatestReadingForMeter(defaultMeter.id) : null;
-  const dashboardData = defaultMeter ? await getDashboardConsumptionData(defaultMeter.id) : null;
-  const { 
-    currentStock, 
-    estimatedPelletDuration, 
-    averageDailyConsumption, 
-    lastConsumption
-  } = await getPelletOverviewData();
+  const [[lastReading, dashboardData], {
+    currentStock, estimatedPelletDuration, averageDailyConsumption, lastConsumption
+  }] = await Promise.all([
+    getElectricityMeters().then(([meter]) => Promise.all([
+      meter ? getLatestReadingForMeter(meter.id) : null,
+      meter ? getDashboardConsumptionData(meter.id) : null,
+    ])),
+    getPelletOverviewData(),
+  ]);
 
   const lastUpdateDate = lastConsumption 
     ? format(new Date(lastConsumption.consumption_date), "dd. MM. yyyy", { locale: sk })
-    : format(new Date(), "dd. MM. yyyy", { locale: sk });
+    : "Bez záznamu";
 
   const estimatedDepletionDate = estimatedPelletDuration === null
     ? null
@@ -51,28 +51,22 @@ export default async function DashboardPage() {
       <header className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
         <div>
           <h1 className="text-3xl font-semibold">Prehľad domácnosti</h1>
-          <p className="text-muted-foreground text-slate-500">Energetický a palivový prehľad</p>
+          <p className="text-muted-foreground text-slate-500">Spotreba elektriny a zásoby peliet</p>
         </div>
-        <div className="flex space-x-3">
-          <Link href="/electricity/add-reading">
-            <Button className="bg-slate-900 text-white rounded-xl px-4 py-2 hover:bg-slate-800">
-              <Plus className="w-4 h-4 mr-2" />
-              Nový odpočet
-            </Button>
-          </Link>
-          <Link href="/pellets">
-            <Button className="bg-white border border-slate-300 text-slate-700 rounded-xl px-4 py-2 hover:bg-slate-100">
-              <Plus className="w-4 h-4 mr-2" />
-              Spotreba peliet
-            </Button>
-          </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild className="bg-slate-900 text-white">
+            <Link href="/electricity/add-reading"><Plus />Nový odpočet</Link>
+          </Button>
+          <AddPelletConsumptionForm trigger={
+            <Button variant="outline"><Plus />Spotreba peliet</Button>
+          } />
         </div>
       </header>
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* CARD 1 – ELEKTRINA (Combined card) */}
-        <Card className="p-6 border-t-2 border-blue-500 shadow-sm">
+        <Card className="p-6 energy-power shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between p-0 space-y-0 pb-4">
             <div className="flex items-center space-x-2">
               <div className="p-2 bg-blue-100 rounded-lg">
@@ -85,7 +79,7 @@ export default async function DashboardPage() {
             <div>
               <p className="text-sm uppercase tracking-wide text-slate-500">Posledný odpočet</p>
               <p className="text-4xl font-bold tracking-tight mt-1">
-                {lastReading ? lastReading.value.toString() : "N/A"} kWh
+                {lastReading ? lastReading.value.toString() : "—"} kWh
               </p>
               <p className="text-sm text-slate-500 mt-1">
                 {lastReading ? `Dátum: ${format(new Date(lastReading.reading_date), "dd. MM. yyyy", { locale: sk })}` : "Zatiaľ neboli zaznamenané žiadne odpočty."}
@@ -93,9 +87,9 @@ export default async function DashboardPage() {
             </div>
             <div className="border-t my-4"></div>
             <div>
-              <p className="text-sm uppercase tracking-wide text-slate-500">Spotreba za 30 dní</p>
+              <p className="text-sm uppercase tracking-wide text-slate-500">Spotreba medzi odpočtami</p>
               <p className="text-4xl font-bold tracking-tight mt-1">
-                {dashboardData && dashboardData.status === "success" ? dashboardData.consumption!.toFixed(0) : "N/A"} kWh
+                {dashboardData && dashboardData.status === "success" ? dashboardData.consumption!.toFixed(0) : "—"} kWh
               </p>
               <p className="text-sm text-slate-500 mt-1">
                 {dashboardData && dashboardData.status === "success" ?
@@ -107,7 +101,7 @@ export default async function DashboardPage() {
         </Card>
 
         {/* CARD 2 – PELLETY (Combined card: Zásoby + Odhad výdrže) */}
-        <Card className="p-6 border-t-2 border-emerald-500 shadow-sm">
+        <Card className="p-6 energy-fuel shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between p-0 space-y-0 pb-4">
             <div className="flex items-center space-x-2">
               <div className="p-2 bg-emerald-100 rounded-lg">
@@ -124,7 +118,7 @@ export default async function DashboardPage() {
                 {currentStock.toFixed(0)} kg
               </p>
               <p className="text-sm text-slate-500 mt-1">
-                Posledná aktualizácia: {lastUpdateDate}
+                Posledná spotreba: {lastUpdateDate}
               </p>
             </div>
             <div className="border-t my-4"></div> {/* Divider */}
@@ -140,7 +134,7 @@ export default async function DashboardPage() {
                   : "Pri aktuálnom tempe spotreby"}
               </p>
             </div>
-            {/* Actual Average Daily Consumption */}
+            <Reserve days={estimatedPelletDuration} stock={currentStock} />
             <p className="text-xs text-slate-500 mt-4">
               Priemerná denná spotreba: {formatAverageDailyConsumption(averageDailyConsumption)}
             </p>
@@ -148,8 +142,11 @@ export default async function DashboardPage() {
         </Card>
       </div>
 
-      {/* Temporary spacing before charts section (will be replaced by actual charts) */}
-      <div className="h-4"></div>
+      <section className="rounded-3xl bg-white p-6 shadow-sm">
+        <h2 className="text-xl font-semibold">Porovnanie elektriny</h2>
+        <p className="mt-2 text-sm">{dashboardData?.comparison?.text ?? "Na medziročné porovnanie zatiaľ chýbajú odpočty."}</p>
+        <Link className="mt-3 inline-flex min-h-11 items-center font-semibold text-teal-700" href="/statistics">Otvoriť štatistiky →</Link>
+      </section>
     </div>
   );
 }

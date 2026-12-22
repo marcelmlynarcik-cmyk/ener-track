@@ -443,11 +443,31 @@ export async function getPelletStockBatches() {
 export async function getPelletOverviewData() {
     const supabase = getSupabaseServerClient();
 
-    // Get current stock
-    const { data: stockData, error: stockError } = await supabase
+    const [
+        { data: stockData, error: stockError },
+        { data: lastPurchaseData, error: lastPurchaseError },
+        { data: lastConsumptionData, error: lastConsumptionError },
+        { estimatedDurationDays, averageDailyConsumption },
+    ] = await Promise.all([
+        supabase
         .from('pellet_stock_batches')
         .select('remaining_quantity_kg, purchase_price_per_kg') // Select purchase_price_per_kg too
-        .gt('remaining_quantity_kg', 0);
+        .gt('remaining_quantity_kg', 0),
+        supabase
+        .from('pellet_purchases')
+        .select('*')
+        .order('purchase_date', { ascending: false })
+        .limit(1)
+        .single(),
+        supabase
+        .from('pellet_consumption')
+        .select('*')
+        .order('consumption_date', { ascending: false })
+        .limit(1)
+        .single(),
+        getEstimatedPelletDurationWithAverage(),
+    ]);
+
 
     const currentStock = stockData?.reduce((sum, batch) => sum + batch.remaining_quantity_kg, 0) || 0;
 
@@ -462,31 +482,17 @@ export async function getPelletOverviewData() {
         console.error('Error fetching current pellet stock:', stockError);
     }
 
-    // Get last purchase
-    const { data: lastPurchaseData, error: lastPurchaseError } = await supabase
-        .from('pellet_purchases')
-        .select('*')
-        .order('purchase_date', { ascending: false })
-        .limit(1)
-        .single();
 
     if (lastPurchaseError && lastPurchaseError.code !== 'PGRST116') { // PGRST116 means no rows found
         console.error('Error fetching last pellet purchase:', lastPurchaseError);
     }
 
-    // Get last consumption
-    const { data: lastConsumptionData, error: lastConsumptionError } = await supabase
-        .from('pellet_consumption')
-        .select('*')
-        .order('consumption_date', { ascending: false })
-        .limit(1)
-        .single();
 
     if (lastConsumptionError && lastConsumptionError.code !== 'PGRST116') { // PGRST116 means no rows found
         console.error('Error fetching last pellet consumption:', lastConsumptionError);
     }
 
-    const { estimatedDurationDays, averageDailyConsumption } = await getEstimatedPelletDurationWithAverage();
+
 
     return {
         currentStock,

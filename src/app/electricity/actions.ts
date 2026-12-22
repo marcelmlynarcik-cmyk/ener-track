@@ -295,7 +295,10 @@ export async function getDashboardConsumptionData(meterId: string) {
         };
     }
 
-    const allReadings = await getElectricityReadingsForMeter(meterId);
+    return summarizeReadings(await getElectricityReadingsForMeter(meterId));
+}
+
+function summarizeReadings(allReadings: Awaited<ReturnType<typeof getElectricityReadingsForMeter>>) {
 
     if (!allReadings || allReadings.length < 2) {
         return {
@@ -532,7 +535,7 @@ export async function getActiveMeterSummary(meterId: string) {
   }
 
   // Get comparison for last month
-  const dashboardData = await getDashboardConsumptionData(meterId);
+  const dashboardData = summarizeReadings(readings);
 
   return {
     meter,

@@ -125,3 +125,47 @@
 }
 
 
+
+/* EnerTrack */
+body {
+  background: #f3f6f7;
+  font-variant-numeric: tabular-nums;
+}
+body .bg-slate-50.min-h-screen { background: transparent }
+h1 { letter-spacing: -.045em; color: #102c37 }
+[data-slot="card"], .energy-power, .energy-fuel {
+  border-radius: 1.35rem;
+  border: 1px solid #dce5e8;
+  box-shadow: 0 5px 16px #17354808;
+}
+.energy-power { background: linear-gradient(140deg,#e1f0ff,white 65%); color:#11365e }
+.energy-fuel { background: linear-gradient(140deg,#dbf6ed,white 65%); color:#104638 }
+.energy-power .text-slate-500,.energy-fuel .text-slate-500 { color:#435969 }
+.energy-power .text-4xl,.energy-fuel .text-4xl { font-size:clamp(1.7rem,5vw,2.6rem);overflow-wrap:anywhere }
+button, a { touch-action: manipulation }
+[data-slot="button"].bg-slate-900 { background:#09685e }
+[data-slot="button"].bg-slate-900:hover { background:#064d46 }
+[data-slot="button"]:not([data-size="icon"]) { min-height: 44px; border-radius: .85rem }
+button:enabled:active, nav a:active, a[data-slot="button"]:active { opacity:.7; transition:none }
+@media (max-width: 640px) {
+  .mx-auto.max-w-6xl.px-6, .mx-auto.max-w-7xl.px-6 {padding-inline:1rem}
+  header .flex-wrap > *, .flex-wrap.items-center.gap-3 > [data-slot="button"] { flex-grow:1 }
+}
+.dark body {background:#101b23}
+.dark h1 {color:inherit}
+
+@media (max-width:380px) {nav a span {font-size:10px}}
+.dark .bg-white,.dark [data-slot="card"],.dark [data-slot="dialog-content"] {background:#192932;color:#edf6fb;border-color:#344851}
+.dark .energy-power {background:linear-gradient(130deg,#14365a,#192932)}
+.dark .energy-fuel {background:linear-gradient(130deg,#10433f,#192932)}
+.dark :is(.bg-slate-50,.bg-slate-100,.bg-gray-50,.hover\:bg-slate-100:hover,.hover\:bg-slate-50:hover) {background:#243842}
+.dark .min-h-screen.bg-slate-50 {background:transparent}
+.dark :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-gray-900) {color:#eef6fa}
+.dark :is(.text-slate-400,.text-slate-500,.text-slate-600,.text-gray-500) {color:#bfced8}
+.dark :is(.text-teal-700,.text-emerald-600) {color:#5eead4}
+.dark .text-amber-700 {color:#fcd34d}
+.dark .text-red-600 {color:#fda4af}
+.dark :is(.border-slate-100,.border-slate-200,.border-slate-300) {border-color:#344851}
+.dark .recharts-cartesian-axis-tick text {fill:#c5d5e0}
+.dark nav [aria-current] {background:#114f4b;color:#b9ffef}
+nav a:focus-visible,button:focus-visible {outline:3px solid #0d9488;outline-offset:2px}

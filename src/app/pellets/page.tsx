@@ -1,3 +1,4 @@
+import { Reserve } from "@/components/reserve";
 import {
   getPelletOverviewData,
   getPelletPurchases,
@@ -15,20 +16,16 @@ import { formatAverageDailyConsumption, formatEstimatedPelletDuration } from '@/
 export const dynamic = 'force-dynamic';
 
 export default async function PelletsPage() {
-  const { 
-    currentStock, 
-    averagePricePerKg, 
-    lastConsumption, 
-    estimatedPelletDuration,
-    averageDailyConsumption
-  } = await getPelletOverviewData();
-  
-  const purchases = await getPelletPurchases();
-  const consumptionEntries = await getPelletConsumption();
+  const [{
+    currentStock, averagePricePerKg, lastConsumption,
+    estimatedPelletDuration, averageDailyConsumption
+  }, purchases, consumptionEntries] = await Promise.all([
+    getPelletOverviewData(), getPelletPurchases(), getPelletConsumption()
+  ]);
 
   const lastUpdateDate = lastConsumption 
     ? format(new Date(lastConsumption.consumption_date), 'dd.MM.yyyy')
-    : 'N/A';
+    : 'Bez záznamu';
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -41,7 +38,7 @@ export default async function PelletsPage() {
             <p className="text-slate-500">Správa zásob a spotreby</p>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <AddPelletConsumptionForm 
               trigger={
                 <Button className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-5 py-2.5 h-auto font-medium">
@@ -74,11 +71,12 @@ export default async function PelletsPage() {
                 {currentStock.toFixed(0)} <span className="text-3xl font-medium text-slate-400 ml-1">kg</span>
               </div>
               <p className="text-sm text-slate-400">
-                Posledná aktualizácia: {lastUpdateDate}
+                Posledná spotreba: {lastUpdateDate}
               </p>
             </div>
           </div>
 
+          <Reserve days={estimatedPelletDuration} stock={currentStock} />
           <div className="border-t my-4"></div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0">
@@ -108,7 +106,18 @@ export default async function PelletsPage() {
           </div>
         </div>
 
-        {/* SECTION 2 – HISTORY */}
+        {averageDailyConsumption != null && averageDailyConsumption > 0 && averagePricePerKg > 0 && (
+          <section className="rounded-2xl bg-white p-6 shadow-sm">
+            <h2 className="font-semibold">Odhad nákladov na pelety</h2>
+            <div className="my-3 flex flex-wrap gap-6">
+              {[30,365].map(days => <div key={days}>
+                <span className="text-sm text-slate-500">{days} dní</span>
+                <p className="text-2xl font-bold">{Math.round(days * averageDailyConsumption * averagePricePerKg).toLocaleString('sk-SK')} Kč</p>
+              </div>)}
+            </div>
+            <p className="text-sm text-slate-500">Pri nezmenenej dennej spotrebe a priemernej cene zásob. Odhad nezohľadňuje sezónnosť kúrenia.</p>
+          </section>
+        )}
         <PelletHistory 
           purchases={purchases} 
           consumptionEntries={consumptionEntries} 
