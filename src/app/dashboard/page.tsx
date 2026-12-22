@@ -29,7 +29,7 @@ export default async function DashboardPage() {
     getElectricityMeters().then(([meter]) => Promise.all([
       meter ? getLatestReadingForMeter(meter.id) : null,
       meter ? getDashboardConsumptionData(meter.id) : null,
-    ])),
+    ] as const)),
     getPelletOverviewData(),
   ]);
 
