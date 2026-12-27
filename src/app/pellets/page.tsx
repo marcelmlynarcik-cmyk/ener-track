@@ -106,18 +106,6 @@ export default async function PelletsPage() {
           </div>
         </div>
 
-        {averageDailyConsumption != null && averageDailyConsumption > 0 && averagePricePerKg > 0 && (
-          <section className="rounded-2xl bg-white p-6 shadow-sm">
-            <h2 className="font-semibold">Odhad nákladov na pelety</h2>
-            <div className="my-3 flex flex-wrap gap-6">
-              {[30,365].map(days => <div key={days}>
-                <span className="text-sm text-slate-500">{days} dní</span>
-                <p className="text-2xl font-bold">{Math.round(days * averageDailyConsumption * averagePricePerKg).toLocaleString('sk-SK')} Kč</p>
-              </div>)}
-            </div>
-            <p className="text-sm text-slate-500">Pri nezmenenej dennej spotrebe a priemernej cene zásob. Odhad nezohľadňuje sezónnosť kúrenia.</p>
-          </section>
-        )}
         <PelletHistory 
           purchases={purchases} 
           consumptionEntries={consumptionEntries} 
